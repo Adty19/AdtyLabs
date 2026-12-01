@@ -583,6 +583,15 @@ const CERTIFICATIONS = [
     type: "certificate",
   },
   {
+    image: "assets/images/certificate/Certificate_Bug_Hunter.png",
+    width: 554,
+    height: 554,
+    name: "Certificate of Appreciation - Vulnerability Disclosure",
+    issuer: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)",
+    date: "November 2026",
+    type: "award",
+  },
+  {
     image: "assets/images/certificate/Certificate_CTF_HTB_2026.png",
     width: 554,
     height: 554,
