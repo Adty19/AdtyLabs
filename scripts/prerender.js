@@ -4,18 +4,27 @@ const { JSDOM, VirtualConsole } = require("jsdom");
 
 const ROOT = path.join(__dirname, "..");
 const INDEX_HTML = path.join(ROOT, "index.html");
+const HOF_HTML = path.join(ROOT, "hall-of-fame.html");
 
-// Containers that main.js fills via innerHTML at runtime.
-const TARGET_IDS = [
-  "marqueeTrackDev",
-  "marqueeTrackSec",
-  "educationTimeline",
-  "experienceTimeline",
-  "projectsGrid",
-  "certGridCertificate",
-  "certGridAwards",
-  "articleGrid",
-  "publicationGrid",
+const PAGES = [
+  {
+    file: INDEX_HTML,
+    targetIds: [
+      "marqueeTrackDev",
+      "marqueeTrackSec",
+      "educationTimeline",
+      "experienceTimeline",
+      "projectsGrid",
+      "certGridCertificate",
+      "certGridAwards",
+      "articleGrid",
+      "publicationGrid",
+    ],
+  },
+  {
+    file: HOF_HTML,
+    targetIds: ["hofGrid"],
+  },
 ];
 
 function escapeRegExp(str) {
@@ -50,20 +59,25 @@ function replaceContainerContent(html, id, newInner) {
   return { html, replaced: false };
 }
 
-// ---------------------------------------------------------------------
-// JSON-LD generation: turn CERTIFICATIONS / ARTICLES / PUBLICATIONS / PROJECTS
-// ---------------------------------------------------------------------
 const JSONLD_MARKER_START =
   "<!-- Auto Generated content JSON-LD prerender.js -->";
 const JSONLD_MARKER_END = "<!-- END generated content JSON-LD -->";
 const PERSON_ID = "https://adtylabs.vercel.app/#person";
 const SITE_URL = "https://adtylabs.vercel.app";
 
-function buildContentJsonLd({
+function hofAwardStrings(HALL_OF_FAME) {
+  return (HALL_OF_FAME || []).map(
+    (h) =>
+      `Bug Bounty Hall of Fame — ${h.name} (${h.org}), verified ${h.date} — ${h.url}`,
+  );
+}
+
+function buildIndexJsonLd({
   CERTIFICATIONS,
   ARTICLES,
   PUBLICATIONS,
   PROJECTS,
+  HALL_OF_FAME,
 }) {
   const graph = [];
 
@@ -78,9 +92,12 @@ function buildContentJsonLd({
       image: c.image,
     }));
 
-  const awards = (CERTIFICATIONS || [])
-    .filter((c) => c.type !== "certificate")
-    .map((c) => `${c.name} — ${c.issuer} (${c.date})`);
+  const awards = [
+    ...(CERTIFICATIONS || [])
+      .filter((c) => c.type !== "certificate")
+      .map((c) => `${c.name} — ${c.issuer} (${c.date})`),
+    ...hofAwardStrings(HALL_OF_FAME),
+  ];
 
   if (credentials.length || awards.length) {
     graph.push({
@@ -128,7 +145,19 @@ function buildContentJsonLd({
     });
   });
 
-  const jsonLd = { "@context": "https://schema.org", "@graph": graph };
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+function buildHofPageJsonLd({ HALL_OF_FAME }) {
+  const graph = [];
+  const awards = hofAwardStrings(HALL_OF_FAME);
+  if (awards.length) {
+    graph.push({ "@type": "Person", "@id": PERSON_ID, award: awards });
+  }
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+function jsonLdSnippet(jsonLd) {
   return (
     `${JSONLD_MARKER_START}\n` +
     `    <script type="application/ld+json">\n` +
@@ -154,8 +183,8 @@ function upsertContentJsonLd(html, snippet) {
   return html;
 }
 
-async function main() {
-  const originalHtml = fs.readFileSync(INDEX_HTML, "utf8");
+async function renderPage(htmlPath) {
+  const originalHtml = fs.readFileSync(htmlPath, "utf8");
   const strippedForRender = originalHtml.replace(
     /<script[^>]*\ssrc=["']https?:\/\/[^"']+["'][^>]*><\/script>/g,
     "",
@@ -190,48 +219,73 @@ async function main() {
     setTimeout(resolve, 2000); // safety net
   });
 
-  const doc = dom.window.document;
-
-  const jsonLdData = {};
+  const dataGlobals = {};
   for (const key of [
     "CERTIFICATIONS",
     "ARTICLES",
     "PUBLICATIONS",
     "PROJECTS",
+    "HALL_OF_FAME",
   ]) {
     const raw = dom.window.eval(
       `typeof ${key} !== 'undefined' ? JSON.stringify(${key}) : null`,
     );
-    jsonLdData[key] = raw ? JSON.parse(raw) : [];
+    dataGlobals[key] = raw ? JSON.parse(raw) : [];
   }
 
-  let html = originalHtml;
-  for (const id of TARGET_IDS) {
+  return { originalHtml, doc: dom.window.document, dataGlobals };
+}
+
+function fillContainers(html, doc, targetIds, pageLabel) {
+  for (const id of targetIds) {
     const el = doc.getElementById(id);
     if (!el) {
-      console.warn(`[prerender] container #${id} not found, skipping`);
+      console.warn(
+        `[prerender] (${pageLabel}) container #${id} not found, skipping`,
+      );
       continue;
     }
     const inner = el.innerHTML.trim();
     if (!inner) {
-      console.warn(`[prerender] container #${id} rendered empty, skipping`);
+      console.warn(
+        `[prerender] (${pageLabel}) container #${id} rendered empty, skipping`,
+      );
       continue;
     }
     const result = replaceContainerContent(html, id, inner);
     if (!result.replaced) {
-      console.warn(`[prerender] could not locate/splice #${id} in index.html`);
+      console.warn(`[prerender] (${pageLabel}) could not locate/splice #${id}`);
       continue;
     }
     html = result.html;
-    console.log(`[prerender] filled #${id} (${inner.length} chars)`);
+    console.log(
+      `[prerender] (${pageLabel}) filled #${id} (${inner.length} chars)`,
+    );
   }
+  return html;
+}
 
-  const jsonLdSnippet = buildContentJsonLd(jsonLdData);
-  html = upsertContentJsonLd(html, jsonLdSnippet);
-  console.log("[prerender] JSON-LD content graph updated.");
+async function main() {
+  for (const page of PAGES) {
+    if (!fs.existsSync(page.file)) {
+      console.warn(`[prerender] skipping missing page: ${page.file}`);
+      continue;
+    }
+    const pageLabel = path.basename(page.file);
+    const { originalHtml, doc, dataGlobals } = await renderPage(page.file);
 
-  fs.writeFileSync(INDEX_HTML, html);
-  console.log("[prerender] index.html updated.");
+    let html = fillContainers(originalHtml, doc, page.targetIds, pageLabel);
+
+    const jsonLd =
+      page.file === INDEX_HTML
+        ? buildIndexJsonLd(dataGlobals)
+        : buildHofPageJsonLd(dataGlobals);
+    html = upsertContentJsonLd(html, jsonLdSnippet(jsonLd));
+    console.log(`[prerender] (${pageLabel}) JSON-LD updated.`);
+
+    fs.writeFileSync(page.file, html);
+    console.log(`[prerender] ${pageLabel} updated.`);
+  }
 }
 
 main();

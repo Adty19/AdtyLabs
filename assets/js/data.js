@@ -684,3 +684,16 @@ const PUBLICATIONS = [
     url: "https://djournals.com/klik/article/view/1441",
   },
 ];
+
+/* Bug Bounty */
+const HALL_OF_FAME = [
+  {
+    logo: "assets/images/hall-of-fame/sumedangkab-csirt.png",
+    width: 480,
+    height: 480,
+    name: "Sumedangkab CSIRT",
+    org: "Pemerintah Kabupaten Sumedang",
+    date: "4 December 2026",
+    url: "https://csirt.sumedangkab.go.id/hall-of-fame?month=all&year=2026",
+  },
+];

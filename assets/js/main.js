@@ -26,6 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   safeInit(renderProjects);
   safeInit(renderCertifications);
   safeInit(renderArticlesPublications);
+  safeInit(renderHallOfFame);
 
   safeInit(initLazyImages);
 
@@ -777,6 +778,30 @@ function renderArticlesPublications() {
   if (pubEl && typeof PUBLICATIONS !== "undefined") {
     pubEl.innerHTML = PUBLICATIONS.map(cardHtml).join("");
   }
+}
+
+/* Hall of Fame (bug bounty / responsible disclosure recognitions) —
+   only present on hall-of-fame.html; no-ops everywhere else since the
+   #hofGrid container doesn't exist on other pages. */
+function renderHallOfFame() {
+  const el = document.getElementById("hofGrid");
+  if (!el || typeof HALL_OF_FAME === "undefined") return;
+
+  el.innerHTML = HALL_OF_FAME.map(
+    (item) => `
+    <a class="hof-card" href="${item.url}" target="_blank" rel="noopener noreferrer" data-reveal>
+      <div class="hof-media">
+        <img data-src="${item.logo}" alt="Logo ${item.name}" loading="lazy" decoding="async" class="lazy-img"${imgSizeAttrs(item)}>
+      </div>
+      <div class="hof-body">
+        <p class="hof-org">${item.org}</p>
+        <h3 class="hof-name">${item.name}</h3>
+        <p class="hof-date"><i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Laporan valid pada ${item.date}</p>
+        <span class="hof-view">View Hall of Fame <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></span>
+      </div>
+    </a>
+  `,
+  ).join("");
 }
 
 /* Certificate modal */

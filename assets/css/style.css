@@ -230,6 +230,7 @@ textarea:focus-visible {
   color: #9ca3af;
   padding: 8px 14px;
   border-radius: 999px;
+  white-space: nowrap;
   transition:
     color 0.3s ease,
     background 0.3s ease;
@@ -278,7 +279,7 @@ textarea:focus-visible {
   color: #fff;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
   .navbar-menu {
     display: none;
   }
