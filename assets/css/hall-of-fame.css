@@ -1,9 +1,4 @@
-/* ------------------------------------------------------------------
-   Hall of Fame page — bug bounty / responsible disclosure recognitions.
-   Loaded only by hall-of-fame.html, same pattern as project-detail.css.
-   ------------------------------------------------------------------ */
-
-/* Page header (replaces the hero on this secondary page) */
+/* Page header */
 .hof-header {
   position: relative;
   padding: calc(var(--nav-h) + 72px) 0 40px;
@@ -45,8 +40,6 @@
   width: min(1100px, 92vw);
   margin: 32px auto 0;
   display: grid;
-  /* Capped column width (not 1fr): a single entry stays one centered
-     certificate-sized card; more entries wrap into same-sized columns. */
   grid-template-columns: repeat(auto-fit, minmax(300px, 400px));
   gap: 22px;
   justify-content: center;
@@ -78,7 +71,11 @@
   padding: 28px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 40%, rgba(99, 102, 241, 0.16), transparent 70%),
+    radial-gradient(
+      circle at 50% 40%,
+      rgba(99, 102, 241, 0.16),
+      transparent 70%
+    ),
     rgba(255, 255, 255, 0.03);
   border-bottom: 1px solid var(--border-glass);
 }
