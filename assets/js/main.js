@@ -780,9 +780,7 @@ function renderArticlesPublications() {
   }
 }
 
-/* Hall of Fame (bug bounty / responsible disclosure recognitions) —
-   only present on hall-of-fame.html; no-ops everywhere else since the
-   #hofGrid container doesn't exist on other pages. */
+/* Hall of Fame */
 function renderHallOfFame() {
   const el = document.getElementById("hofGrid");
   if (!el || typeof HALL_OF_FAME === "undefined") return;
@@ -796,7 +794,7 @@ function renderHallOfFame() {
       <div class="hof-body">
         <p class="hof-org">${item.org}</p>
         <h3 class="hof-name">${item.name}</h3>
-        <p class="hof-date"><i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Laporan valid pada ${item.date}</p>
+        <p class="hof-date"><i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Report Validated On ${item.date}</p>
         <span class="hof-view">View Hall of Fame <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></span>
       </div>
     </a>
