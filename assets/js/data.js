@@ -592,6 +592,15 @@ const CERTIFICATIONS = [
     type: "award",
   },
   {
+    image: "assets/images/certificate/Certificate_SumedangKab.png",
+    width: 554,
+    height: 554,
+    name: "Certificate of Appreciation - Vulnerability Disclosure",
+    issuer: "Pemerintah Kabupaten Sumedang (SumedangKab-CSIRT)",
+    date: "Dec 2026",
+    type: "award",
+  },
+  {
     image: "assets/images/certificate/Certificate_CTF_HTB_2026.png",
     width: 554,
     height: 554,
